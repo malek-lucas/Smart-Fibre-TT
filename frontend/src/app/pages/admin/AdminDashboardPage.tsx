@@ -529,10 +529,6 @@ export default function AdminDashboardPage() {
           </div>
         </DashboardPanel>
       </div>
-
-      <div style={{ marginTop: 14, fontSize: 12, color: '#888' }}>
-        Donnees live backend: tickets admin, statuts, repartition UGS/ULS et assignations.
-      </div>
     </div>
   );
 }

@@ -513,10 +513,6 @@ export default function SuperAdminDashboardPage() {
           </div>
         </DashboardPanel>
       </div>
-
-      <div style={{ marginTop: 14, fontSize: 12, color: '#888' }}>
-        Donnees live backend: utilisateurs, admins et tickets globaux.
-      </div>
     </div>
   );
 }
