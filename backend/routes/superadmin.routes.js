@@ -16,6 +16,9 @@ router.get("/api/superadmin/utilisateurs", auth, superadmin.listerUtilisateurs);
 // 🔹 Resume global des tickets
 router.get("/api/superadmin/tickets/summary", auth, superadmin.ticketsSummary);
 
+// 🔹 Performance des admins
+router.get("/api/superadmin/admins/performance", auth, superadmin.performanceAdmins);
+
 // 🔹 Désactiver / Réactiver un utilisateur (hors SUPER_ADMIN)
 router.put("/api/superadmin/desactiver/:id", auth, superadmin.desactiverUtilisateur);
 router.put("/api/superadmin/reactiver/:id", auth, superadmin.reactiverUtilisateur);

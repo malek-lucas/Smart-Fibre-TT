@@ -3,7 +3,6 @@ import { Mail, ArrowRight, Lock, Eye, EyeOff, CheckCircle2 } from 'lucide-react'
 import { LogoIcon } from '../../components/Logo';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { apiRequest, getErrorMessage } from '../../utils/httpApi';
-import RecaptchaField from '../../components/RecaptchaField';
 
 type Step = 1 | 2 | 3 | 4;
 
@@ -31,8 +30,6 @@ export default function ForgotPasswordPage() {
   const [timer, setTimer] = useState(10 * 60);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [recaptchaToken, setRecaptchaToken] = useState<string | null>(null);
-  const [recaptchaInstanceKey, setRecaptchaInstanceKey] = useState(0);
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -140,11 +137,6 @@ export default function ForgotPasswordPage() {
     applyOtpDigits(index, event.clipboardData.getData('text'));
   };
 
-  const resetRecaptcha = () => {
-    setRecaptchaToken(null);
-    setRecaptchaInstanceKey((prev) => prev + 1);
-  };
-
   const passwordRules = useMemo(
     () => [
       { label: 'Minimum 8 caractères', ok: newPassword.length >= 8 },
@@ -181,11 +173,6 @@ export default function ForgotPasswordPage() {
       return;
     }
 
-    if (!recaptchaToken) {
-      setError('Veuillez valider le reCAPTCHA avant de continuer.');
-      return;
-    }
-
     setLoading(true);
     setError(null);
     setSuccess(null);
@@ -195,7 +182,6 @@ export default function ForgotPasswordPage() {
         method: 'POST',
         body: {
           email: normalizedEmail,
-          recaptchaToken,
         },
       });
 
@@ -204,16 +190,11 @@ export default function ForgotPasswordPage() {
       setTimer(10 * 60);
       setStep(2);
       setSuccess('Code de réinitialisation envoyé. Vérifiez votre boite mail.');
-      resetRecaptcha();
 
       window.requestAnimationFrame(() => focusCodeInput(0));
     } catch (err) {
       const message = getErrorMessage(err, 'Impossible d envoyer le code de reinitialisation.');
       setError(message);
-
-      if (/recaptcha|robot/i.test(message)) {
-        resetRecaptcha();
-      }
     } finally {
       setLoading(false);
     }
@@ -294,11 +275,6 @@ export default function ForgotPasswordPage() {
       return;
     }
 
-    if (!recaptchaToken) {
-      setError('Veuillez valider le reCAPTCHA pour renvoyer le code.');
-      return;
-    }
-
     setResending(true);
     setError(null);
     setSuccess(null);
@@ -308,23 +284,17 @@ export default function ForgotPasswordPage() {
         method: 'POST',
         body: {
           email,
-          recaptchaToken,
         },
       });
 
       setTimer(10 * 60);
       setCode(Array.from({ length: OTP_LENGTH }, () => ''));
       setSuccess('Nouveau code envoyé. Vérifiez votre boite mail.');
-      resetRecaptcha();
 
       window.requestAnimationFrame(() => focusCodeInput(0));
     } catch (err) {
       const message = getErrorMessage(err, 'Impossible de renvoyer le code.');
       setError(message);
-
-      if (/recaptcha|robot/i.test(message)) {
-        resetRecaptcha();
-      }
     } finally {
       setResending(false);
     }
@@ -412,13 +382,6 @@ export default function ForgotPasswordPage() {
               </div>
             </div>
 
-            <div style={{ marginBottom: 14 }}>
-              <RecaptchaField
-                key={`forgot-step-1-${recaptchaInstanceKey}`}
-                onTokenChange={setRecaptchaToken}
-              />
-            </div>
-
             <button onClick={handleSendCode} disabled={loading} style={{
               width: '100%', padding: '13px', borderRadius: 10,
               background: 'linear-gradient(135deg, #1a237e, #1565c0)',
@@ -501,7 +464,7 @@ export default function ForgotPasswordPage() {
 
               <button
                 onClick={handleResendCode}
-                disabled={resending || !recaptchaToken}
+                disabled={resending}
                 style={{
                   border: 'none',
                   background: 'none',
@@ -518,13 +481,6 @@ export default function ForgotPasswordPage() {
               </button>
             </div>
 
-            <div style={{ marginTop: 14 }}>
-              <RecaptchaField
-                key={`forgot-step-2-${recaptchaInstanceKey}`}
-                onTokenChange={setRecaptchaToken}
-                size="compact"
-              />
-            </div>
           </div>
         )}
 

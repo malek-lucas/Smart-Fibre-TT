@@ -12,6 +12,14 @@ This module adds an explainable AI workflow to predict ticket response time and 
 6. Model save/load with joblib
 7. Example usage script
 
+## Tech stack
+
+- Python 3
+- numpy
+- pandas
+- scikit-learn
+- joblib
+
 ## Feature set used by the model
 
 - type_encoded
@@ -37,11 +45,27 @@ This keeps a clear distinction between historical ground truth and predicted val
   - Saturday: 08:00 to 12:00
 - Outside treatment windows, additional delay is applied in simulated response time.
 
+## Layout
+
+- data/ : simulated dataset output
+- model/ : trained model artifacts
+- src/ : simulation, training, scoring, prediction code
+
+Main scripts:
+
+- src/data_simulation.py
+- src/train_model.py
+- src/predictor.py
+- src/scoring.py
+- src/predict_api.py
+
 ## Setup
 
 Install Python dependencies from backend/ai:
 
+```bash
 pip install -r requirements.txt
+```
 
 ## Generate dataset
 
@@ -50,6 +74,11 @@ python src/data_simulation.py --samples 5000 --output data/simulated_tickets.csv
 ## Train model
 
 python src/train_model.py --dataset data/simulated_tickets.csv --model-out model/ticket_rf.joblib
+
+Options:
+
+- data_simulation.py: --samples, --output
+- train_model.py: --dataset, --model-out
 
 ## Run example
 

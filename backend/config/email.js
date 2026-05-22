@@ -251,7 +251,7 @@ const envoyerEmailClotureTicket = async (email, ticket) => {
               </table>
             </td>
           </tr>
-        </table>
+        </table>  
       </div>
     `
   };

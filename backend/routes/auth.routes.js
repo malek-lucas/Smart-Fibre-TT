@@ -24,7 +24,6 @@ router.post("/api/verifier-email", codeVerificationEmailLimiter, auth.verifierEm
 
 // 🔒 emailLimiter : 3 demandes max / 15 min (anti-spam email)
 router.post("/api/renvoyer-code", emailLimiter, emailPerAddressLimiter, auth.renvoyerCode);
-router.put("/api/modifier-email", emailPerAddressLimiter, auth.modifierEmail);
 
 // 🔹 Mot de passe oublié
 // 🔒 emailLimiter : limite les demandes de code par email

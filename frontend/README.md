@@ -8,11 +8,16 @@ Frontend React + Vite + TypeScript pour la gestion des incidents fibre optique (
 - Gestion par roles: Client, Admin, Technicien, Superadmin.
 - Navigation et ecrans metier bases sur React Router.
 - Cartographie integree (Leaflet) pour la localisation des tickets/zone.
+- Dashboards admin et superadmin avec KPI, charts et tables de performance.
+- Export PDF complet des dashboards (capture + multipage).
+- Profil utilisateur avec photo.
 - Flux connectes au backend reel:
   - login
   - inscription client
   - verification email + renvoi code + changement email
   - creation ticket client
+- dashboard admin (tickets + performance)
+- dashboard superadmin (resume + performance)
 - D'autres ecrans restent principalement des maquettes visuelles et doivent etre relies endpoint par endpoint.
 
 ## Stack technique
@@ -21,8 +26,14 @@ Frontend React + Vite + TypeScript pour la gestion des incidents fibre optique (
 - TypeScript
 - React Router
 - Vite
+- Radix UI + MUI
+- Tailwind CSS
 - Lucide React
 - Leaflet
+- Recharts
+- html2canvas + jsPDF
+- date-fns
+- react-hook-form
 
 ## Prerequis
 
@@ -36,6 +47,12 @@ npm install
 ```
 
 ## Lancement en developpement
+
+```bash
+npm run dev
+```
+
+Depuis la racine du projet, vous pouvez lancer backend + frontend avec:
 
 ```bash
 npm run dev
@@ -60,10 +77,15 @@ Option 2: definir un backend explicite via `.env` a la racine frontend:
 
 ```env
 VITE_API_BASE_URL=http://localhost:5000
-VITE_RECAPTCHA_SITE_KEY=votre_cle_site_recaptcha_v2
 ```
 
-Un fichier modele est disponible: `.env.example`.
+Creer un fichier `.env` a la racine frontend si besoin.
+
+## Integration API
+
+- Utiliser `apiRequest` dans `src/app/utils/httpApi.ts` pour les appels backend.
+- Les requetes mutantes (POST/PUT/DELETE) exigent un token CSRF (`/api/csrf-token`).
+- Les cookies httpOnly sont utilises pour l'authentification.
 
 ## Routes principales
 

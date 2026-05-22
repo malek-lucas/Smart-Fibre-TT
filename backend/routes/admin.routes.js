@@ -17,6 +17,7 @@ router.get("/api/admin/tickets", auth, admin.ticketsAdmin);
 router.put("/api/admin/marquer-present/:id", auth, admin.marquerPresent);
 router.put("/api/admin/marquer-absent/:id", auth, admin.marquerAbsent);
 router.get("/api/admin/techniciens", auth, admin.listerTechniciens);
+router.get("/api/admin/techniciens/performance", auth, admin.performanceTechniciens);
 
 // 🔹 Désactivation / Réactivation techniciens (soft delete)
 //Désactivation et réactivation des techniciens par admin

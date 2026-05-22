@@ -28,11 +28,77 @@ const normalizeCreationDate = (creationDate) => {
   return { isoDate: parsedDate.toISOString() };
 };
 
-exports.predict = (req, res) =>
-  res.status(410).json({
-    message:
-      "Endpoint /predict desactive. La prediction IA est executee automatiquement dans le flux applicatif.",
-  });
+const normalizeTicketsCount = (value) => {
+  if (value == null || value === "") {
+    return { count: 0 };
+  }
+
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    return { error: "nbTicketsOuverts_admin invalide" };
+  }
+
+  return { count: Math.floor(parsed) };
+};
+
+exports.predict = async (req, res) => {
+  try {
+    const { typeProbleme, creationDate, nbTicketsOuverts_admin } = req.body || {};
+
+    if (!typeProbleme) {
+      return res.status(400).json({
+        message: "Champ requis: typeProbleme",
+      });
+    }
+
+    const typeError = validateTypeProbleme(typeProbleme);
+    if (typeError) {
+      return res.status(400).json({
+        message: typeError,
+      });
+    }
+
+    const { isoDate, error: dateError } = normalizeCreationDate(creationDate);
+    if (dateError) {
+      return res.status(400).json({
+        message: dateError,
+      });
+    }
+
+    const { count, error: countError } = normalizeTicketsCount(nbTicketsOuverts_admin);
+    if (countError) {
+      return res.status(400).json({
+        message: countError,
+      });
+    }
+
+    const prediction = await runPythonPrediction({
+      typeProbleme,
+      nbTicketsOuverts_admin: count,
+      creationDate: isoDate,
+    });
+
+    if (
+      typeof prediction?.tempsReponsePrevu !== "number"
+      || typeof prediction?.score !== "number"
+      || typeof prediction?.priorite !== "string"
+    ) {
+      return res.status(500).json({
+        message: "Reponse invalide du module IA",
+      });
+    }
+
+    return res.json({
+      tempsReponsePrevu: prediction.tempsReponsePrevu,
+    });
+  } catch (err) {
+    console.error("Erreur prediction IA:", err.message);
+    return res.status(500).json({
+      message: "Erreur lors du calcul IA",
+      details: err.message,
+    });
+  }
+};
 
 exports.predictFromAdminLoad = async (req, res) => {
   try {

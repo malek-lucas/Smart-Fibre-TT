@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import { Mail, RefreshCw, ArrowRight, CheckCircle } from 'lucide-react';
 import { LogoIcon } from '../../components/Logo';
 import { useEffect, useRef, useState } from 'react';
@@ -353,12 +353,6 @@ export default function EmailVerifyPage() {
           <RefreshCw size={15} />
           {resending ? 'Envoi...' : 'Renvoyer le code'}
         </button>
-
-        <div style={{ marginTop: 28, paddingTop: 20, borderTop: '1px solid #f0f0f0' }}>
-          <Link to="/auth/change-email" style={{ fontSize: 13, color: '#aaa', textDecoration: 'none' }}>
-            ← Modifier l'adresse email
-          </Link>
-        </div>
 
         {/* Help */}
         <div style={{

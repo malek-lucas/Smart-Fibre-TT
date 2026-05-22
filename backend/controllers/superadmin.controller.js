@@ -109,6 +109,19 @@ const getSafeUserSelect = () => {
   return "_id nom email role photoUrl creePar zoneIntervention categorie numTelephone isActive createdAt updatedAt";
 };
 
+const parseDateValue = (value) => {
+  if (!value) {
+    return null;
+  }
+
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) {
+    return null;
+  }
+
+  return parsed;
+};
+
 const getModifiedCount = (result) => result?.modifiedCount ?? result?.nModified ?? 0;
 
 
@@ -487,6 +500,114 @@ exports.ticketsSummary = async (req, res) => {
 
     if (err.message === "SUPER_ADMIN_DISABLED") {
       return res.status(403).json({ message: "Compte Super Admin desactive" });
+    }
+
+    return res.status(500).json({ message: err.message });
+  }
+};
+
+// 🔹 Performance des admins (superadmin)
+exports.performanceAdmins = async (req, res) => {
+  try {
+    await assertActiveSuperAdmin(req.user.id);
+
+    const admins = await Utilisateur.find({ role: "ADMIN" }).select("_id nom email isActive createdAt");
+    if (!admins || admins.length === 0) {
+      return res.json({ admins: [] });
+    }
+
+    const adminIds = admins.map((admin) => admin._id);
+    const startDate = parseDateValue(req.query.startDate);
+    const endDate = parseDateValue(req.query.endDate);
+
+    const match = {
+      adminId: { $in: adminIds },
+    };
+
+    if (startDate || endDate) {
+      match.creationDate = {};
+      if (startDate) {
+        match.creationDate.$gte = startDate;
+      }
+      if (endDate) {
+        match.creationDate.$lte = endDate;
+      }
+    }
+
+    const stats = await Ticket.aggregate([
+      { $match: match },
+      {
+        $group: {
+          _id: "$adminId",
+          ouverts: { $sum: { $cond: [{ $eq: ["$statut", "OUVERT"] }, 1, 0] } },
+          enCours: { $sum: { $cond: [{ $eq: ["$statut", "EN_COURS"] }, 1, 0] } },
+          clotures: { $sum: { $cond: [{ $eq: ["$statut", "CLOTURE"] }, 1, 0] } },
+          total: { $sum: 1 },
+          avgResolutionHours: {
+            $avg: {
+              $cond: [
+                {
+                  $and: [
+                    { $eq: ["$statut", "CLOTURE"] },
+                    { $ne: ["$clotureDate", null] },
+                    { $ne: ["$creationDate", null] },
+                  ],
+                },
+                { $divide: [{ $subtract: ["$clotureDate", "$creationDate"] }, 3600000] },
+                null,
+              ],
+            },
+          },
+          avgScore: {
+            $avg: {
+              $cond: [
+                { $ne: ["$aiScore", null] },
+                "$aiScore",
+                null,
+              ],
+            },
+          },
+        },
+      },
+    ]);
+
+    const statsById = new Map();
+    stats.forEach((item) => {
+      statsById.set(item._id.toString(), item);
+    });
+
+    const rows = admins.map((admin) => {
+      const key = admin._id.toString();
+      const stat = statsById.get(key) || {};
+      const ouverts = stat.ouverts ?? 0;
+      const enCours = stat.enCours ?? 0;
+      const clotures = stat.clotures ?? 0;
+      const total = stat.total ?? ouverts + enCours + clotures;
+      const avgResolutionHours = stat.avgResolutionHours != null
+        ? Number(stat.avgResolutionHours.toFixed(2))
+        : null;
+      const avgScore = stat.avgScore != null ? Number(stat.avgScore.toFixed(2)) : null;
+
+      return {
+        id: key,
+        nom: admin.nom && admin.nom.trim().length > 0 ? admin.nom : `Admin ${key.slice(-4).toUpperCase()}`,
+        ouverts,
+        enCours,
+        clotures,
+        total,
+        avgResolutionHours,
+        avgScore,
+      };
+    });
+
+    return res.json({ admins: rows });
+  } catch (err) {
+    if (err.message === "SUPER_ADMIN_FORBIDDEN") {
+      return res.status(403).json({ message: "Accès refusé" });
+    }
+
+    if (err.message === "SUPER_ADMIN_DISABLED") {
+      return res.status(403).json({ message: "Compte Super Admin désactivé" });
     }
 
     return res.status(500).json({ message: err.message });

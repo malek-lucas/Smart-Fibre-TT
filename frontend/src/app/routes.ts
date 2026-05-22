@@ -5,7 +5,6 @@ import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
 import EmailVerifyPage from './pages/auth/EmailVerifyPage';
 import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
-import ChangeEmailPage from './pages/auth/ChangeEmailPage';
 import ClientLayout from './pages/client/ClientLayout';
 import ClientTicketsPage from './pages/client/ClientTicketsPage'; 
 import ClientNewTicketPage from './pages/client/ClientNewTicketPage';
@@ -116,7 +115,6 @@ export const router = createBrowserRouter([
   { path: '/auth/register', loader: guestOnlyLoader, Component: RegisterPage },
   { path: '/auth/verify', loader: guestOnlyLoader, Component: EmailVerifyPage },
   { path: '/auth/forgot', loader: guestOnlyLoader, Component: ForgotPasswordPage },
-  { path: '/auth/change-email', loader: guestOnlyLoader, Component: ChangeEmailPage },
   {
     path: '/client',
     loader: requireRoleLoader(['CLIENT']),

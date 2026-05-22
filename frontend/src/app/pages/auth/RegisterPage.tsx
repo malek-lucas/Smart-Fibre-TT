@@ -3,14 +3,11 @@ import { Eye, EyeOff, ArrowRight, User, Mail, Phone, Lock, CheckCircle } from 'l
 import { LogoIcon } from '../../components/Logo';
 import { useRef, useState } from 'react';
 import { apiRequest, getErrorMessage } from '../../utils/httpApi';
-import RecaptchaField from '../../components/RecaptchaField';
 
 export default function RegisterPage() {
   const [showPass, setShowPass] = useState(false);
   const [showConfirmPass, setShowConfirmPass] = useState(false);
   const [password, setPassword] = useState('');
-  const [recaptchaToken, setRecaptchaToken] = useState<string | null>(null);
-  const [recaptchaInstanceKey, setRecaptchaInstanceKey] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -30,11 +27,6 @@ export default function RegisterPage() {
     { label: 'Au moins 1 caractère spécial', ok: /[!@#$%^&*]/.test(password) },
   ];
 
-  const resetRecaptcha = () => {
-    setRecaptchaToken(null);
-    setRecaptchaInstanceKey((prev) => prev + 1);
-  };
-
   const handleRegister = async () => {
     const nom = nomRef.current?.value?.trim() ?? '';
     const email = emailRef.current?.value?.trim()?.toLowerCase() ?? '';
@@ -53,12 +45,6 @@ export default function RegisterPage() {
       return;
     }
 
-    if (!recaptchaToken) {
-      setError('Veuillez valider le reCAPTCHA avant de continuer.');
-      setSuccess(null);
-      return;
-    }
-
     setLoading(true);
     setError(null);
     setSuccess(null);
@@ -71,21 +57,15 @@ export default function RegisterPage() {
           email,
           motDePasse: password,
           numTelephone,
-          recaptchaToken,
         },
       });
 
       localStorage.setItem('pendingVerificationEmail', email);
       setSuccess('Compte cree. Un code de verification a ete envoye par email.');
-      resetRecaptcha();
       navigate('/auth/verify', { replace: true });
     } catch (err) {
       const message = getErrorMessage(err, 'Inscription impossible');
       setError(message);
-
-      if (/recaptcha|robot/i.test(message)) {
-        resetRecaptcha();
-      }
     } finally {
       setLoading(false);
     }
@@ -262,13 +242,6 @@ export default function RegisterPage() {
                 {success}
               </div>
             )}
-
-            <div style={{ marginTop: 2 }}>
-              <RecaptchaField
-                key={recaptchaInstanceKey}
-                onTokenChange={setRecaptchaToken}
-              />
-            </div>
 
             <button onClick={handleRegister} disabled={loading} style={{
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,

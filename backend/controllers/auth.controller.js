@@ -7,7 +7,6 @@ const JWT_SECRET = process.env.JWT_SECRET;
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "1d";
 const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || JWT_SECRET + "_refresh";
 const JWT_REFRESH_EXPIRES_IN = process.env.JWT_REFRESH_EXPIRES_IN || "7d";
-const RECAPTCHA_SECRET_KEY = process.env.RECAPTCHA_SECRET_KEY;
 const MAX_CODE_FAILURES = Number.isFinite(Number(process.env.MAX_CODE_FAILURES)) && Number(process.env.MAX_CODE_FAILURES) > 0
   ? Math.floor(Number(process.env.MAX_CODE_FAILURES))
   : 5;
@@ -135,69 +134,6 @@ const registerInvalidCodeAttempt = async (user) => {
   return shouldBlock;
 };
 
-const verifyRecaptchaToken = async (token, remoteIp) => {
-  if (!token || typeof token !== "string" || !token.trim()) {
-    return {
-      ok: false,
-      status: 400,
-      message: "Validation reCAPTCHA requise"
-    };
-  }
-
-  if (!RECAPTCHA_SECRET_KEY) {
-    return {
-      ok: false,
-      status: 500,
-      message: "Configuration reCAPTCHA manquante cote serveur"
-    };
-  }
-
-  const params = new URLSearchParams({
-    secret: RECAPTCHA_SECRET_KEY,
-    response: token.trim(),
-  });
-
-  if (remoteIp) {
-    params.append("remoteip", remoteIp);
-  }
-
-  try {
-    const response = await fetch("https://www.google.com/recaptcha/api/siteverify", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
-      },
-      body: params.toString(),
-    });
-
-    if (!response.ok) {
-      return {
-        ok: false,
-        status: 502,
-        message: "Service reCAPTCHA indisponible. Reessayez plus tard"
-      };
-    }
-
-    const payload = await response.json();
-
-    if (!payload?.success) {
-      return {
-        ok: false,
-        status: 400,
-        message: "Validation reCAPTCHA invalide. Cochez \"I'm not a robot\" puis reessayez"
-      };
-    }
-
-    return { ok: true };
-  } catch (error) {
-    return {
-      ok: false,
-      status: 502,
-      message: "Service reCAPTCHA indisponible. Reessayez plus tard"
-    };
-  }
-};
-
 // 🔹 Login client/admin/technicien
 exports.login = async (req, res) => {
   try {
@@ -295,7 +231,7 @@ exports.login = async (req, res) => {
 // 🔹 Register client
 exports.registerClient = async (req, res) => {
   try {
-    const { nom, email, motDePasse, numTelephone, recaptchaToken } = req.body;
+    const { nom, email, motDePasse, numTelephone } = req.body;
     const emailNormalise = email?.trim()?.toLowerCase();
 
     // 🔹 Vérifier que tous les champs obligatoires sont fournis et non vides
@@ -303,11 +239,6 @@ exports.registerClient = async (req, res) => {
       return res.status(400).json({ 
         message: "Tous les champs sont obligatoires : nom, email, mot de passe et numéro de téléphone" 
       });
-    }
-
-    const recaptcha = await verifyRecaptchaToken(recaptchaToken, req.ip);
-    if (!recaptcha.ok) {
-      return res.status(recaptcha.status).json({ message: recaptcha.message });
     }
 
     // 🔹 Valider le format de l'email
@@ -530,70 +461,11 @@ exports.renvoyerCode = async (req, res) => {
   }
 };
 
-// 🔹 Modifier l'email avant vérification
-// Body: { ancienEmail, nouvelEmail }
-exports.modifierEmail = async (req, res) => {
-  try {
-    const { ancienEmail, nouvelEmail } = req.body;
-    const ancienNormalise = ancienEmail?.trim()?.toLowerCase();
-    const nouveauNormalise = nouvelEmail?.trim()?.toLowerCase();
-
-    // 🔹 Vérifier que les deux champs sont fournis
-    if (!ancienNormalise || !nouveauNormalise) {
-      return res.status(400).json({ message: "Ancien et nouvel email sont requis" });
-    }
-
-    // 🔹 Vérifier que le nouvel email est différent de l'ancien
-    if (ancienNormalise === nouveauNormalise) {
-      return res.status(400).json({ message: "Le nouvel email doit être différent de l'ancien" });
-    }
-
-    // 🔹 Valider le format du nouvel email
-    if (!validateEmail(nouveauNormalise)) {
-      return res.status(400).json({ message: "Format d'email invalide" });
-    }
-
-    // 🔹 Trouver le compte non vérifié avec l'ancien email
-    const user = await Utilisateur.findOne({ email: ancienNormalise, emailVerifie: false });
-    if (!user) {
-      return res.status(404).json({ message: "Compte introuvable ou email déjà vérifié" });
-    }
-
-    if (user.role !== "CLIENT") {
-      return res.status(403).json({ message: "La vérification email est réservée aux comptes client" });
-    }
-
-    // 🔹 Vérifier que le nouvel email n'est pas déjà utilisé par un autre compte
-    const emailExiste = await Utilisateur.findOne({ email: nouveauNormalise });
-    if (emailExiste) {
-      return res.status(400).json({ message: "Cette adresse email est déjà utilisée" });
-    }
-
-    // 🔹 Mettre à jour l'email et générer un nouveau code
-    const code = genererCodeVerification();
-    user.email = nouveauNormalise;
-    user.codeVerification = code;
-    user.codeVerificationExpire = new Date(Date.now() + 10 * 60 * 1000); // 10 min
-    clearInvalidCodeProtection(user);
-    await user.save();
-
-    // 🔹 Envoyer le code au nouvel email
-    await envoyerCodeVerification(nouveauNormalise, code);
-
-    res.json({ 
-      message: "Email modifié avec succès. Un nouveau code de vérification a été envoyé.",
-      email: nouveauNormalise
-    });
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
-};
-
 // 🔹 Étape 1 : Mot de passe oublié - Envoyer un code de réinitialisation
 // Body: { email }
 exports.motDePasseOublie = async (req, res) => {
   try {
-    const { email, recaptchaToken } = req.body;
+    const { email } = req.body;
     const emailNormalise = email?.trim()?.toLowerCase();
 
     if (!emailNormalise) {
@@ -602,11 +474,6 @@ exports.motDePasseOublie = async (req, res) => {
 
     if (!validateEmail(emailNormalise)) {
       return res.status(400).json({ message: "Format d'email invalide" });
-    }
-
-    const recaptcha = await verifyRecaptchaToken(recaptchaToken, req.ip);
-    if (!recaptcha.ok) {
-      return res.status(recaptcha.status).json({ message: recaptcha.message });
     }
 
     const user = await Utilisateur.findOne({ email: emailNormalise });

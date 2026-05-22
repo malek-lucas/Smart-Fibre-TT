@@ -9,6 +9,9 @@ Le backend gere:
 - Authentification et autorisation par roles
 - Gestion des utilisateurs (superadmin, admin, technicien, client)
 - Gestion complete des tickets fibre
+- Dashboards et reporting (admin/superadmin)
+- Tables de performance (admins, techniciens)
+- Photos de profil (upload)
 - Notifications email (verification, reset, cloture, bienvenue)
 - Securite API (helmet, CSRF, rate limit, sanitize)
 - Réclamations ouvertes 24h/24 et 7j/7
@@ -28,12 +31,14 @@ Le backend gere:
 - express-rate-limit
 - express-mongo-sanitize
 - cookie-parser
+- multer (upload photo profil)
 
 ## Prerequis
 
 - Node.js 18+
 - npm 9+
 - MongoDB local ou Atlas
+- Python 3 (optionnel, pour le module IA)
 - Compte Gmail avec mot de passe d'application (pour l'envoi d'emails)
 
 ## Installation
@@ -51,6 +56,12 @@ npm install
 - npm run ai:example : executer un exemple prediction + score
 
 ## Lancement
+
+```bash
+npm run dev
+```
+
+Depuis la racine du projet, la commande suivante lance backend + frontend:
 
 ```bash
 npm run dev
@@ -74,7 +85,6 @@ JWT_REFRESH_SECRET=changer_ce_refresh_secret
 JWT_REFRESH_EXPIRES_IN=7d
 EMAIL_USER=votre_email@gmail.com
 EMAIL_PASSWORD=votre_mot_de_passe_application
-RECAPTCHA_SECRET_KEY=votre_cle_secrete_recaptcha_v2
 NODE_ENV=development
 PYTHON_BIN=python
 AI_PYTHON_TIMEOUT_MS=15000
@@ -91,7 +101,6 @@ Variables minimales obligatoires:
 - MONGO_URI
 - EMAIL_USER
 - EMAIL_PASSWORD
-- RECAPTCHA_SECRET_KEY
 
 Variables IA optionnelles:
 
@@ -167,6 +176,13 @@ Le backend applique les protections suivantes:
 - TECHNICIEN
 - CLIENT
 
+Actions principales par role:
+
+- SUPER_ADMIN: creation admins, gestion utilisateurs, resume tickets, performance admins.
+- ADMIN: gestion techniciens, assignation tickets, performance techniciens.
+- TECHNICIEN: traitement tickets assignes, historique SN.
+- CLIENT: creation tickets, suivi tickets.
+
 Regles metier importantes:
 
 - numTelephone est obligatoire uniquement pour CLIENT
@@ -198,6 +214,9 @@ Regles metier importantes:
 
 - POST /api/superadmin/admin
 - GET /api/superadmin/admins
+- GET /api/superadmin/utilisateurs
+- GET /api/superadmin/tickets/summary
+- GET /api/superadmin/admins/performance
 - PUT /api/superadmin/desactiver/:id
 - PUT /api/superadmin/reactiver/:id
 
@@ -209,8 +228,11 @@ Regles metier importantes:
 - PUT /api/admin/marquer-present/:id
 - PUT /api/admin/marquer-absent/:id
 - GET /api/admin/techniciens
+- GET /api/admin/techniciens/performance
 - PUT /api/admin/desactiver/:id
 - PUT /api/admin/reactiver/:id
+- GET /api/admin/profile
+- PATCH /api/admin/profile/photo
 
 ### Client
 
@@ -234,6 +256,13 @@ Regles metier importantes:
 - POST /api/predict (alias desactive)
 - POST /predict/admin (protege ADMIN)
 - POST /api/predict/admin (alias protege ADMIN)
+
+### Reporting / performance
+
+Les endpoints de performance acceptent optionnellement:
+
+- startDate (ISO)
+- endDate (ISO)
 
 Input JSON pour endpoint protege ADMIN (sans nbTicketsOuverts_admin):
 
